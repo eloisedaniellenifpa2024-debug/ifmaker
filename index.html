@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MODULAGRO — Sistema de Monitoramento Agrícola</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://docs.google.com/spreadsheets/d/1SxDcwqqgrGM0zs_4CWOzHtrp_QbjZ72z0W0H-aY3DVg/edit?usp=sharing">
+    <style>
+        /* ===== Reset e Base ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #0e6f13;
+            --primary-dark: #236f28;
+            --primary-light: #66bb6a;
+            --accent: #43a047;
+            --bg: #f4f7f5;
+            --card: #ffffff;
+            --text: #2c3e2d;
+            --text-light: #6b7c6c;
+            --border: #e0e8e1;
+            --shadow: 0 2px 8px rgba(46, 125, 50, 0.08);
+            --shadow-hover: 0 6px 20px rgba(46, 125, 50, 0.12);
+            --radius: 14px;
+            --temp-color: #e53935;
+            --humidity-color: #1e88e5;
+            --soil-color: #8d6e63;
+            --irrigation-on: #43a047;
+            --irrigation-off: #9e9e9e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo { display: flex; align-items: center; gap: 1rem; }
+        .logo i { font-size: 2.2rem; color: #a5d6a7; }
+        .logo h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: 1px; }
+        .logo p { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
+
+        /* ===== Botões ===== */
+        .btn {
+            border: none;
+            padding: 0.7rem 1.4rem;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.25s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary { background: white; color: var(--primary-dark); }
+        .btn-primary:hover {
+            background: #e8f5e9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ===== Main ===== */
+        .main {
+            flex: 1;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+            width: 100%;
+        }
+
+        /* ===== Seletor de Sensor ===== */
+        .sensor-selector {
+            background: var(--card);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .sensor-selector label {
+            font-weight: 600;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sensor-selector select {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.6rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--text);
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .sensor-selector select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* ===== Indicadores ===== */
+        .indicators {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .indicator-card {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .indicator-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .indicator-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .indicator-icon.temp { background: linear-gradient(135deg, #e53935, #c62828); }
+        .indicator-icon.humidity { background: linear-gradient(135deg, #1e88e5, #1565c0); }
+        .indicator-icon.soil { background: linear-gradient(135deg, #8d6e63, #5d4037); }
+        .indicator-icon.irrigation { background: linear-gradient(135deg, #43a047, #2e7d32); }
+        .indicator-icon.irrigation.off { background: linear-gradient(135deg, #9e9e9e, #616161); }
+
+        .indicator-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .indicator-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .indicator-value-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 0.25rem;
+        }
+
+        .indicator-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .indicator-unit {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .indicator-value.status { font-size: 1.3rem; font-weight: 600; }
+        .indicator-value.status.on { color: var(--irrigation-on); }
+        .indicator-value.status.off { color: var(--irrigation-off); }
+
+        /* ===== Última Atualização ===== */
+        .last-update {
+            background: var(--card);
+            padding: 0.9rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .last-update i { color: var(--primary); font-size: 1.1rem; }
+
+        /* ===== Histórico ===== */
+        .history-section {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.75rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .section-header h2 {
+            font-size: 1.25rem;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .history-count {
+            background: #e8f5e9;
+            color: var(--primary-dark);
+            padding: 0.3rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .history-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .history-item {
+            background: #fafbfa;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            transition: all 0.25s ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.9rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .history-item-sensor {
+            font-weight: 700;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .history-item-date {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-align: right;
+        }
+
+        .history-item-date strong {
+            display: block;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        .history-item-data {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        .history-data-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .history-data-item.full { grid-column: 1 / -1; }
+
+        .history-data-item i {
+            font-size: 0.85rem;
+            width: 16px;
+            text-align: center;
+        }
+
+        .history-data-item:nth-child(1) i { color: var(--temp-color); }
+        .history-data-item:nth-child(2) i { color: var(--humidity-color); }
+        .history-data-item:nth-child(3) i { color: var(--soil-color); }
+        .history-data-item:nth-child(4) i { color: var(--irrigation-on); }
+        .history-data-item:nth-child(5) i { color: var(--humidity-color); }
+
+        .history-data-item .label { color: var(--text-light); }
+
+        .history-data-item .value {
+            font-weight: 600;
+            color: var(--text);
+            margin-left: auto;
+        }
+
+        .history-data-item .value.on { color: var(--irrigation-on); }
+        .history-data-item .value.off { color: var(--irrigation-off); }
+        .history-data-item .value.rain-yes { color: var(--humidity-color); }
+        .history-data-item .value.rain-no { color: var(--text-light); }
+
+        /* ===== Footer ===== */
+        .footer {
+            background: #263238;
+            color: #cfd8dc;
+            padding: 2rem;
+            margin-top: auto;
+        }
+
+        .footer-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        .footer-info p:first-child {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .ifpa-logo {
+            background: #43a047;
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .footer-brand p { font-size: 0.95rem; color: #eceff1; }
+        .footer-sub { font-size: 0.8rem !important; opacity: 0.7; margin-top: 2px; }
+        .footer-copy p { font-size: 0.85rem; opacity: 0.7; }
+
+        /* ===== Responsividade ===== */
+        @media (max-width: 768px) {
+            .header { padding: 1rem; }
+            .logo h1 { font-size: 1.3rem; }
+            .logo i { font-size: 1.8rem; }
+            .main { padding: 1rem; }
+
+            .indicators {
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                gap: 0.9rem;
+            }
+
+            .indicator-card { padding: 1.1rem; }
+            .indicator-icon { width: 50px; height: 50px; font-size: 1.3rem; }
+            .indicator-value { font-size: 1.6rem; }
+
+            .history-container { grid-template-columns: 1fr; }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-brand { flex-direction: column; }
+        }
+
+        @media (max-width: 480px) {
+            .header-content { flex-direction: column; align-items: stretch; }
+            .header-actions { width: 100%; }
+            .btn { width: 100%; justify-content: center; }
+
+            .indicators { grid-template-columns: 1fr 1fr; }
+
+            .indicator-info { gap: 0.25rem; }
+            .indicator-label { font-size: 0.75rem; }
+            .indicator-value { font-size: 1.3rem; }
+
+            .history-item-data { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cabeçalho -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+        <img src="https://media.licdn.com/dms/image/v2/C4D0BAQE5Mw_NWHgc3A/company-logo_200_200/company-logo_200_200/0/1630531489383/instituto_federal_do_par_ifpa_logo?e=2147483647&v=beta&t=TYj_auuEweuqR8NB0aYPvMv7ThgHUX_bVxGqna3ijuU" alt="Descrição da foto" width="100" height="95">
+
+                <i class="fas fa-seedling"></i>
+                <div>
+                    <h1>MODULAGRO</h1>
+                    <p>Sistema de Monitoramento Agrícola</p>
+                </div>
+            </div>
+            <button id="btnAtualizar" class="btn btn-primary">
+        <i class="fas fa-sync-alt"></i>
+        <span>Atualizar</span>
+        </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <!-- Seletor de Sensor -->
+        <section class="sensor-selector">
+    <label>
+        <i class="fas fa-microchip"></i>
+        Sensor:
+        </label>
+        <select id="selectSensor">
+        <option value="">Carregando sensores...</option>
+        </select>
+        </section>
+
+        <!-- Painel de Indicadores -->
+        <section class="indicators">
+            <div class="card indicator-card">
+                <div class="indicator-icon temp">
+                    <i class="fas fa-thermometer-half"></i>
+                </div>
+                <div class="indicator-info">
+                    <!-- Temperatura -->
+                 <span class="indicator-value" id="valorTemperatura">--</span> 
+                    <div class="indicator-value-wrap">
+                        <span class="indicator-value">29.9</span>
+                        <span class="indicator-unit">°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card indicator-card">
+                <div class="indicator-icon humidity">
+                    <i class="fas fa-tint"></i>
+                </div>
+                <div class="indicator-info">
+                    <span class="indicator-value" id="valorUmidadeAr">--</span>
+                    <div class="indicator-value-wrap">
+                        <span class="indicator-value">62.5</span>
+                        <span class="indicator-unit">%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card indicator-card">
+                <div class="indicator-icon soil">
+                    <i class="fas fa-mountain"></i>
+                </div>
+                <div class="indicator-info">
+                    <span class="indicator-value" id="valorUmidadeSolo">--</span>
+
+                    <div class="indicator-value-wrap">
+                        <span class="indicator-value">40.2</span>
+                        <span class="indicator-unit">%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card indicator-card">
+                <div class="indicator-icon irrigation" id="irrigacaoIcon">
+    <i class="fas fa-faucet"></i>
+        </div>
+        <span class="indicator-value status" id="valorIrrigacao">--</span>
+                    <span class="indicator-value status off">Desligada</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Última Atualização -->
+        <section class="last-update">
+            <i class="far fa-clock"></i>
+            <span>Última atualização: <strong>06/11/2026 14:32:18</strong></span>
+        </section>
+
+        <!-- Histórico de Leituras -->
+        <section class="history-section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-history"></i>
+                    Histórico de Leituras
+                </h2>
+                <span class="history-count">6 registros</span>
+            </div>
+
+            <div class="history-container">
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>14:32</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">29.9°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">banco de dados</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">banco de dados</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value off">Desligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-no">Não</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>13:32</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">30.8°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">60.2%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">35.0%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value off">Desligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-no">Não</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>11:32</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">31.2°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">58.0%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">30.5%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value on">Ligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-no">Não</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>09:15</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">26.4°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">72.0%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">60.5%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value off">Desligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-yes">Sim</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>08:00</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">24.1°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">78.3%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">68.0%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value off">Desligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-yes">Sim</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="history-item">
+                    <div class="history-item-header">
+                        <div class="history-item-sensor">
+                            <i class="fas fa-microchip"></i>
+                            IRR-002
+                        </div>
+                        <div class="history-item-date">
+                            <strong>06:45</strong>
+                            06/11/2026
+                        </div>
+                    </div>
+                    <div class="history-item-data">
+                        <div class="history-data-item">
+                            <i class="fas fa-thermometer-half"></i>
+                            <span class="label">Temp:</span>
+                            <span class="value">22.8°C</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-tint"></i>
+                            <span class="label">Ar:</span>
+                            <span class="value">82.1%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-mountain"></i>
+                            <span class="label">Solo:</span>
+                            <span class="value">72.4%</span>
+                        </div>
+                        <div class="history-data-item">
+                            <i class="fas fa-faucet"></i>
+                            <span class="label">Irrig.:</span>
+                            <span class="value off">Desligada</span>
+                        </div>
+                        <div class="history-data-item full">
+                            <i class="fas fa-cloud-rain"></i>
+                            <span class="label">Chuva:</span>
+                            <span class="value rain-yes">Sim</span>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé -->
+<footer class="footer">
+    <div class="footer-content">
+        
+        <!-- Bloco superior: Logo e identificação -->
+        <div class="footer-brand">
+            <div>
+               
+            </div>
+            <div class="footer-brand-text">
+                <h3>Instituto Federal do Pará</h3>
+                <p>Educação, Ciência e Tecnologia</p>
+            </div>
+        </div>
+
+        <!-- Separador decorativo -->
+        <div class="footer-divider">
+            <span class="divider-leaf">
+                <i class="fas fa-leaf"></i>
+            </span>
+        </div>
+
+        <!-- Bloco de informações -->
+        <div class="footer-info-block">
+            <p class="footer-elaborado">Elaborado por</p>
+            <p class="footer-project">
+                <i class="fas fa-seedling"></i>
+                <strong>MODULAGRO</strong> — Sistema de Monitoramento Agrícola
+            </p>
+        </div>
+
+        <!-- Copyright -->
+        <div class="footer-copy">
+            <p>© 2026 MODULAGRO — Todos os direitos reservados</p>
+        </div>
+
+    </div>
+</footer>
